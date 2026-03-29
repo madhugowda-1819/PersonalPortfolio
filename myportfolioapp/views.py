@@ -4,557 +4,171 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
-#############API Imports #############
-
-from .serializers import *
-from rest_framework.views import APIView
-from rest_framework.parsers import MultiPartParser, FormParser
+############################ API Views Start ############################
+from django.shortcuts import get_object_or_404
+from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.generics import GenericAPIView
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from .serializers import *
 
-#########################API Views #########################
 
-class CandidateAPIView(GenericAPIView):
+# 🔹 Base API (Common CRUD)
+class BaseAPIView(GenericAPIView):
+
+    def get_object(self, pk):
+        return get_object_or_404(self.get_queryset(), id=pk)
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+
+        if pk:
+            serializer = self.get_serializer(self.get_object(pk))
+        else:
+            serializer = self.get_serializer(self.get_queryset(), many=True)
+
+        return Response(serializer.data)
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)
+
+    def put(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if not pk:
+            return Response({"error": "ID required"}, status=400)
+
+        instance = self.get_object(pk)
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=400)
+
+    def delete(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if not pk:
+            return Response({"error": "ID required"}, status=400)
+
+        instance = self.get_object(pk)
+        instance.delete()
+        return Response(status=204)
+
+
+# 🔥 FILE UPLOAD APIs (Candidate, About, Project)
+
+class CandidateAPIView(BaseAPIView):
+    queryset = Candidate.objects.all()
     serializer_class = CandidateSerializer
     parser_classes = (MultiPartParser, FormParser)
-    def get(self, request, pk=None):
-        if pk is not None:
-            candidate = get_object_or_404(Candidate, id=pk)
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if pk:
+            instance = self.get_object(pk)
         else:
-            candidate = Candidate.objects.first()
-        serializer = self.get_serializer(candidate)
+            instance = self.get_queryset().first()
+
+        serializer = self.get_serializer(instance)
         return Response(serializer.data)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        candidate = Candidate.objects.first()
-        serializer = self.get_serializer(candidate, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        candidate = Candidate.objects.first()
-        candidate.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
-class AboutAPIView(GenericAPIView):
+class AboutAPIView(BaseAPIView):
+    queryset = About.objects.all()
     serializer_class = AboutSerializer
     parser_classes = (MultiPartParser, FormParser)
-    def get(self, request, pk=None):
-        if pk is not None:
-            about = get_object_or_404(About, id=pk)
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if pk:
+            instance = self.get_object(pk)
         else:
-            about = About.objects.first()
-        serializer = self.get_serializer(about)
+            instance = self.get_queryset().first()
+
+        serializer = self.get_serializer(instance)
         return Response(serializer.data)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            about = get_object_or_404(About, id=pk)
-        else:
-            about = About.objects.first()
-        serializer = self.get_serializer(about, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            about = get_object_or_404(About, id=pk)
-        else:
-            about = About.objects.first()
-        about.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-    
-class ExperienceAPIView(GenericAPIView):
-    serializer_class = ExperienceSerializer
-    parser_classes = (MultiPartParser, FormParser)
-    def get(self, request, pk=None):
-        if pk is not None:
-            experience = get_object_or_404(Experience, id=pk)
-            serializer = self.get_serializer(experience)
-        else:
-            experiences = Experience.objects.all()
-            serializer = self.get_serializer(experiences, many=True)
-        return Response(serializer.data)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            experience = get_object_or_404(Experience, id=pk)
-        else:
-            experience = Experience.objects.first()
-        serializer = self.get_serializer(experience, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            experience = get_object_or_404(Experience, id=pk)
-        else:
-            experience = Experience.objects.first(  )
-        experience.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-class QualificationAPIView(GenericAPIView):
-    serializer_class = QualificationSerializer
-    parser_classes = (MultiPartParser, FormParser)
-
-    def get(self, request, pk=None):
-        if pk is not None:
-            qualification = get_object_or_404(Qualification, id=pk)
-            serializer = self.get_serializer(qualification)
-        else:
-            qualifications = Qualification.objects.all()
-            serializer = self.get_serializer(qualifications, many=True)
-        return Response(serializer.data)
-
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            qualification = get_object_or_404(Qualification, id=pk)
-        else:
-            qualification = Qualification.objects.first()
-        serializer = self.get_serializer(qualification, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            qualification = get_object_or_404(Qualification, id=pk)
-        else:
-            qualification = Qualification.objects.first()
-        qualification.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-    
-
-class ProjectAPIView(GenericAPIView):
+class ProjectAPIView(BaseAPIView):
+    queryset = Project.objects.all()
     serializer_class = ProjectSerializer
     parser_classes = (MultiPartParser, FormParser)
-    def get(self, request, pk=None):
-        if pk is not None:
-            project = get_object_or_404(Project, id=pk)
-        else:
-            project = Project.objects.first()
-        serializer = self.get_serializer(project)
-        return Response(serializer.data)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            project = get_object_or_404(Project, id=pk)
-        else:
-            project = Project.objects.first()
-        serializer = self.get_serializer(project, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, pk=None):
-        if pk is not None:
-            project = get_object_or_404(Project, id=pk)
-        else:
-            project = Project.objects.first()
-        project.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-    
+# 🔥 TEXT ONLY APIs (JSON)
 
-class ContactAPIView(GenericAPIView):
+class ExperienceAPIView(BaseAPIView):
+    queryset = Experience.objects.all()
+    serializer_class = ExperienceSerializer
+    parser_classes = (JSONParser,)
+
+
+class QualificationAPIView(BaseAPIView):
+    queryset = Qualification.objects.all()
+    serializer_class = QualificationSerializer
+    parser_classes = (JSONParser,)
+
+
+class ContactAPIView(BaseAPIView):
+    queryset = Contact.objects.all()
     serializer_class = ContactSerializer
-    parser_classes = (MultiPartParser, FormParser)    
-    def get(self, request, pk=None):
-        if pk is not None:
-            contact = get_object_or_404(Contact, id=pk)
-        else:
-            contact = Contact.objects.first()
-        serializer = self.get_serializer(contact)
-        return Response(serializer.data)
+    parser_classes = (JSONParser,)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            contact = get_object_or_404(Contact, id=pk)
-        contact = Contact.objects.first()
-        serializer = self.get_serializer(contact, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            contact = get_object_or_404(Contact, id=pk)
-        else:
-            contact = Contact.objects.first()
-        contact.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
-class ProgrammingLanguageAPIView(GenericAPIView):
+class ProgrammingLanguageAPIView(BaseAPIView):
+    queryset = ProgrammingLanguage.objects.all()
     serializer_class = ProgrammingLanguageSerializer
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (JSONParser,)
 
-    def get(self, request, pk=None):
-        if pk is not None:
-            language = get_object_or_404(ProgrammingLanguage, id=pk)
-        else:
-            languages = ProgrammingLanguage.objects.all()
-            serializer = self.get_serializer(languages, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(language)
-        return Response(serializer.data)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            language = get_object_or_404(ProgrammingLanguage, id=pk)
-        else:
-            language = ProgrammingLanguage.objects.first()
-        serializer = self.get_serializer(language, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self, request, pk=None):
-        if pk is not None:
-            language = get_object_or_404(ProgrammingLanguage, id=pk)
-        else:
-            language = ProgrammingLanguage.objects.first()
-        language.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-    
-
-class FrameworkAPIView(APIView):
+class FrameworkAPIView(BaseAPIView):
+    queryset = FrameworkAPI.objects.all()
     serializer_class = FrameworkAPISerializer
-    parser_classes = (MultiPartParser, FormParser)
-    def get(self, request, pk=None):
-        if pk is not None:
-            framework = get_object_or_404(FrameworkAPI, id=pk)
-        else:
-            frameworks = FrameworkAPI.objects.all()
-            serializer = self.get_serializer(frameworks, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(framework)
-        return Response(serializer.data)
+    parser_classes = (JSONParser,)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            framework = get_object_or_404(FrameworkAPI, id=pk)
-        else:
-            framework = FrameworkAPI.objects.first()
-        serializer = self.get_serializer(framework, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, pk=None):
-        if pk is not None:
-            framework = get_object_or_404(FrameworkAPI, id=pk)
-        else:
-            framework = FrameworkAPI.objects.first()
-        framework.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-    
-
-class DatabaseAPIView(APIView):
+class DatabaseAPIView(BaseAPIView):
+    queryset = Database.objects.all()
     serializer_class = DatabaseSerializer
-    parser_classes = (MultiPartParser, FormParser)
-    def get(self, request, pk=None):
-        if pk is not None:
-            database = get_object_or_404(Database, id=pk)
-        else:
-            databases = Database.objects.all()
-            serializer = self.get_serializer(databases, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(database)
-        return Response(serializer.data)
+    parser_classes = (JSONParser,)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            database = get_object_or_404(Database, id=pk)
-        else:
-            database = Database.objects.first()
-        serializer = self.get_serializer(database, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            database = get_object_or_404(Database, id=pk)
-        else:
-            database = Database.objects.first()
-        database.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-    
-    
-class ToolsPlatformsAPIView(APIView):
+
+class ToolsPlatformsAPIView(BaseAPIView):
+    queryset = ToolsPlatforms.objects.all()
     serializer_class = ToolsPlatformsSerializer
-    parser_classes = (MultiPartParser, FormParser)
-
-    def get(self, request, pk=None):
-        if pk is not None:
-            tool = get_object_or_404(ToolsPlatforms, id=pk)
-        else:
-            tools = ToolsPlatforms.objects.all()
-            serializer = self.get_serializer(tools, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(tool)
-        return Response(serializer.data)
-
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def put(self, request, pk=None):
-        if pk is not None:
-            tool = get_object_or_404(ToolsPlatforms, id=pk)
-        else:
-            tool = ToolsPlatforms.objects.first()
-        serializer = self.get_serializer(tool, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self, request, pk=None):
-        if pk is not None:
-            tool = get_object_or_404(ToolsPlatforms, id=pk)
-        else:
-            tool = ToolsPlatforms.objects.first()
-        tool.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+    parser_classes = (JSONParser,)
 
 
-class WebTechnologiesAPIView(APIView):
+class WebTechnologiesAPIView(BaseAPIView):
+    queryset = WebTechnologies.objects.all()
     serializer_class = WebTechnologiesSerializer
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (JSONParser,)
 
-    def get(self, request, pk=None):
-        if pk is not None:
-            webtech = get_object_or_404(WebTechnologies, id=pk)
-        else:
-            webtechs = WebTechnologies.objects.all()
-            serializer = self.get_serializer(webtechs, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(webtech)
-        return Response(serializer.data)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            webtech = get_object_or_404(WebTechnologies, id=pk)
-        else:
-            webtech = WebTechnologies.objects.first()
-        serializer = self.get_serializer(webtech, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            webtech = get_object_or_404(WebTechnologies, id=pk)
-        else:
-            webtech = WebTechnologies.objects.first()
-        webtech.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-class CoreConceptsAPIView(APIView):
+class CoreConceptsAPIView(BaseAPIView):
+    queryset = CoreConcepts.objects.all()
     serializer_class = CoreConceptsSerializer
-    parser_classes = (MultiPartParser, FormParser)
-    def get(self, request, pk=None):
-        if pk is not None:
-            concept = get_object_or_404(CoreConcepts, id=pk)
-        else:
-            concepts = CoreConcepts.objects.all()
-            serializer = self.get_serializer(concepts, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(concept)    
+    parser_classes = (JSONParser,)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            concept = get_object_or_404(CoreConcepts, id=pk)
-        else:
-            concept = CoreConcepts.objects.first()
-        serializer = self.get_serializer(concept, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            concept = get_object_or_404(CoreConcepts, id=pk)
-        else:
-            concept = CoreConcepts.objects.first()      
-        concept.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
-class OtherSkillsAPIView(APIView):
+class OtherSkillsAPIView(BaseAPIView):
+    queryset = OtherSkills.objects.all()
     serializer_class = OtherSkillsSerializer
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (JSONParser,)
 
 
-    def get(self, request, pk=None):
-        if pk is not None:
-            skill = get_object_or_404(OtherSkills, id=pk)
-        else:
-            skills = OtherSkills.objects.all()
-            serializer = self.get_serializer(skills, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(skill)
-
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)  
-
-    def put(self, request, pk=None):
-        if pk is not None:
-            skill = get_object_or_404(OtherSkills, id=pk)
-        else:
-            skill = OtherSkills.objects.first()
-        serializer = self.get_serializer(skill, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def delete(self, request, pk=None):
-        if pk is not None:
-            skill = get_object_or_404(OtherSkills, id=pk)
-        else:
-            skill = OtherSkills.objects.first()
-        skill.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)  
-
-class SocialMediaAPIView(APIView):
+class SocialMediaAPIView(BaseAPIView):
+    queryset = SocialMedia.objects.all()
     serializer_class = SocialMediaSerializer
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (JSONParser,)
 
-    def get(self, request, pk=None):
-        if pk is not None:
-            social = get_object_or_404(SocialMedia, id=pk)
-        else:
-            socials = SocialMedia.objects.all()
-            serializer = self.get_serializer(socials, many=True)
-            return Response(serializer.data)
-        serializer = self.get_serializer(social)
 
-    def post(self, request):
-        serializer = self.get_serializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk=None):
-        if pk is not None:
-            social = get_object_or_404(SocialMedia, id=pk)
-        else:
-            social = SocialMedia.objects.first()
-        serializer = self.get_serializer(social, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def delete(self, request, pk=None):
-        if pk is not None:
-            social = get_object_or_404(SocialMedia, id=pk)
-        else:
-            social = SocialMedia.objects.first()
-        social.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+############################ API Views End ############################
 
-########################API Views End #########################
 # Create your views here.
 def index(request):
     projects = Project.objects.all()

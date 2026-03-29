@@ -5,33 +5,47 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     ############ api endpoints start ##############
-    path('api/candidates/', views.CandidateAPIView.as_view(), name='candidateapi'),
-    path('api/candidates/<int:pk>/', views.CandidateAPIView.as_view(), name='candidatedetailapi'),
-    path('api/about/', views.AboutAPIView.as_view(), name='aboutapi'),
-    path('api/about/<int:pk>/', views.AboutAPIView.as_view(), name='aboutdetailapi'),
-    path('api/experiences/', views.ExperienceAPIView.as_view(), name='experienceapi'),
-    path('api/experiences/<int:pk>/', views.ExperienceAPIView.as_view(), name='experiencedetailapi'),
-    path('api/qualifications/', views.QualificationAPIView.as_view(), name='qualificationapi'),
-    path('api/qualifications/<int:pk>/', views.QualificationAPIView.as_view(), name='qualificationdetailapi'),
-    path('api/projects/', views.ProjectAPIView.as_view(), name='projectapi'),
-    path('api/projects/<int:pk>/', views.ProjectAPIView.as_view(), name='projectdetailapi'),
-    path('api/contact/', views.ContactAPIView.as_view(), name='contactapi'),
-    path('api/languages/', views.ProgrammingLanguageAPIView.as_view(), name='languageapi'),
-    path('api/languages/<int:pk>/', views.ProgrammingLanguageAPIView.as_view(), name='languagedetailapi'),
-    path('api/frameworks/', views.FrameworkAPIView.as_view(), name='frameworkapi'),
-    path('api/frameworks/<int:pk>/', views.FrameworkAPIView.as_view(), name='frameworkdetailapi'),
-    path('api/databases/', views.DatabaseAPIView.as_view(), name='databaseapi'),
-    path('api/databases/<int:pk>/', views.DatabaseAPIView.as_view(), name='databasedetailapi'),
-    path('api/toolsplatforms/', views.ToolsPlatformsAPIView.as_view(), name='toolsplatformsapi'),
-    path('api/toolsplatforms/<int:pk>/', views.ToolsPlatformsAPIView.as_view(), name='toolsplatformsdetailapi'),
-    path('api/webtech/', views.WebTechnologiesAPIView.as_view(), name='webtechapi'),
-    path('api/webtech/<int:pk>/', views.WebTechnologiesAPIView.as_view(), name='webtechdetailapi'),
-    path('api/coreconcepts/', views.CoreConceptsAPIView.as_view(), name='coreconceptsapi'),
-    path('api/coreconcepts/<int:pk>/', views.CoreConceptsAPIView.as_view(), name='coreconceptsdetailapi'),
-    path('api/otherskills/', views.OtherSkillsAPIView.as_view(), name='otherskillsapi'),
-    path('api/otherskills/<int:pk>/', views.OtherSkillsAPIView.as_view(), name='otherskillsdetailapi'),
-    path('api/socialmedia/', views.SocialMediaAPIView.as_view(), name='socialmediaapi'),
-    path('api/socialmedia/<int:pk>/', views.SocialMediaAPIView.as_view(), name='socialmediadetailapi'),
+    path('api/candidates/', views.CandidateAPIView.as_view()),
+    path('api/candidates/<int:pk>/', views.CandidateAPIView.as_view()),
+
+    path('api/about/', views.AboutAPIView.as_view()),
+    path('api/about/<int:pk>/', views.AboutAPIView.as_view()),
+
+    path('api/experiences/', views.ExperienceAPIView.as_view()),
+    path('api/experiences/<int:pk>/', views.ExperienceAPIView.as_view()),
+
+    path('api/qualifications/', views.QualificationAPIView.as_view()),
+    path('api/qualifications/<int:pk>/', views.QualificationAPIView.as_view()),
+
+    path('api/projects/', views.ProjectAPIView.as_view()),
+    path('api/projects/<int:pk>/', views.ProjectAPIView.as_view()),
+
+    path('api/contact/', views.ContactAPIView.as_view()),
+    path('api/contact/<int:pk>/', views.ContactAPIView.as_view()),  # ✅ added
+
+    path('api/languages/', views.ProgrammingLanguageAPIView.as_view()),
+    path('api/languages/<int:pk>/', views.ProgrammingLanguageAPIView.as_view()),
+
+    path('api/frameworks/', views.FrameworkAPIView.as_view()),
+    path('api/frameworks/<int:pk>/', views.FrameworkAPIView.as_view()),
+
+    path('api/databases/', views.DatabaseAPIView.as_view()),
+    path('api/databases/<int:pk>/', views.DatabaseAPIView.as_view()),
+
+    path('api/toolsplatforms/', views.ToolsPlatformsAPIView.as_view()),
+    path('api/toolsplatforms/<int:pk>/', views.ToolsPlatformsAPIView.as_view()),
+
+    path('api/webtechnologies/', views.WebTechnologiesAPIView.as_view()),
+    path('api/webtechnologies/<int:pk>/', views.WebTechnologiesAPIView.as_view()),
+
+    path('api/coreconcepts/', views.CoreConceptsAPIView.as_view()),
+    path('api/coreconcepts/<int:pk>/', views.CoreConceptsAPIView.as_view()),
+
+    path('api/otherskills/', views.OtherSkillsAPIView.as_view()),
+    path('api/otherskills/<int:pk>/', views.OtherSkillsAPIView.as_view()),
+
+    path('api/socialmedia/', views.SocialMediaAPIView.as_view()),
+    path('api/socialmedia/<int:pk>/', views.SocialMediaAPIView.as_view()),
     ############ api endpoints end ##############
 
     path('', views.index, name='index'),
