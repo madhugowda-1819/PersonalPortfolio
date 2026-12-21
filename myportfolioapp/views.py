@@ -1,9 +1,174 @@
-from json import tool
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import *
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+
+############################ API Views Start ############################
+from django.shortcuts import get_object_or_404
+from rest_framework.generics import GenericAPIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from .serializers import *
+
+
+# 🔹 Base API (Common CRUD)
+class BaseAPIView(GenericAPIView):
+
+    def get_object(self, pk):
+        return get_object_or_404(self.get_queryset(), id=pk)
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+
+        if pk:
+            serializer = self.get_serializer(self.get_object(pk))
+        else:
+            serializer = self.get_serializer(self.get_queryset(), many=True)
+
+        return Response(serializer.data)
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)
+
+    def put(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if not pk:
+            return Response({"error": "ID required"}, status=400)
+
+        instance = self.get_object(pk)
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=400)
+
+    def delete(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if not pk:
+            return Response({"error": "ID required"}, status=400)
+
+        instance = self.get_object(pk)
+        instance.delete()
+        return Response(status=204)
+
+
+# 🔥 FILE UPLOAD APIs (Candidate, About, Project)
+
+class CandidateAPIView(BaseAPIView):
+    queryset = Candidate.objects.all()
+    serializer_class = CandidateSerializer
+    parser_classes = (MultiPartParser, FormParser)
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if pk:
+            instance = self.get_object(pk)
+        else:
+            instance = self.get_queryset().first()
+
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
+
+
+class AboutAPIView(BaseAPIView):
+    queryset = About.objects.all()
+    serializer_class = AboutSerializer
+    parser_classes = (MultiPartParser, FormParser)
+
+    def get(self, request, *args, **kwargs):
+        pk = kwargs.get('pk')
+        if pk:
+            instance = self.get_object(pk)
+        else:
+            instance = self.get_queryset().first()
+
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
+
+
+class ProjectAPIView(BaseAPIView):
+    queryset = Project.objects.all()
+    serializer_class = ProjectSerializer
+    parser_classes = (MultiPartParser, FormParser)
+
+
+# 🔥 TEXT ONLY APIs (JSON)
+
+class ExperienceAPIView(BaseAPIView):
+    queryset = Experience.objects.all()
+    serializer_class = ExperienceSerializer
+    parser_classes = (JSONParser,)
+
+
+class QualificationAPIView(BaseAPIView):
+    queryset = Qualification.objects.all()
+    serializer_class = QualificationSerializer
+    parser_classes = (JSONParser,)
+
+
+class ContactAPIView(BaseAPIView):
+    queryset = Contact.objects.all()
+    serializer_class = ContactSerializer
+    parser_classes = (JSONParser,)
+
+
+class ProgrammingLanguageAPIView(BaseAPIView):
+    queryset = ProgrammingLanguage.objects.all()
+    serializer_class = ProgrammingLanguageSerializer
+    parser_classes = (JSONParser,)
+
+
+class FrameworkAPIView(BaseAPIView):
+    queryset = FrameworkAPI.objects.all()
+    serializer_class = FrameworkAPISerializer
+    parser_classes = (JSONParser,)
+
+
+class DatabaseAPIView(BaseAPIView):
+    queryset = Database.objects.all()
+    serializer_class = DatabaseSerializer
+    parser_classes = (JSONParser,)
+
+
+class ToolsPlatformsAPIView(BaseAPIView):
+    queryset = ToolsPlatforms.objects.all()
+    serializer_class = ToolsPlatformsSerializer
+    parser_classes = (JSONParser,)
+
+
+class WebTechnologiesAPIView(BaseAPIView):
+    queryset = WebTechnologies.objects.all()
+    serializer_class = WebTechnologiesSerializer
+    parser_classes = (JSONParser,)
+
+
+class CoreConceptsAPIView(BaseAPIView):
+    queryset = CoreConcepts.objects.all()
+    serializer_class = CoreConceptsSerializer
+    parser_classes = (JSONParser,)
+
+
+class OtherSkillsAPIView(BaseAPIView):
+    queryset = OtherSkills.objects.all()
+    serializer_class = OtherSkillsSerializer
+    parser_classes = (JSONParser,)
+
+
+class SocialMediaAPIView(BaseAPIView):
+    queryset = SocialMedia.objects.all()
+    serializer_class = SocialMediaSerializer
+    parser_classes = (JSONParser,)
+
+
+############################ API Views End ############################
+
 # Create your views here.
 def index(request):
     projects = Project.objects.all()

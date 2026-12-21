@@ -4,6 +4,50 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
+    ############ api endpoints start ##############
+    path('api/candidates/', views.CandidateAPIView.as_view()),
+    path('api/candidates/<int:pk>/', views.CandidateAPIView.as_view()),
+
+    path('api/about/', views.AboutAPIView.as_view()),
+    path('api/about/<int:pk>/', views.AboutAPIView.as_view()),
+
+    path('api/experiences/', views.ExperienceAPIView.as_view()),
+    path('api/experiences/<int:pk>/', views.ExperienceAPIView.as_view()),
+
+    path('api/qualifications/', views.QualificationAPIView.as_view()),
+    path('api/qualifications/<int:pk>/', views.QualificationAPIView.as_view()),
+
+    path('api/projects/', views.ProjectAPIView.as_view()),
+    path('api/projects/<int:pk>/', views.ProjectAPIView.as_view()),
+
+    path('api/contact/', views.ContactAPIView.as_view()),
+    path('api/contact/<int:pk>/', views.ContactAPIView.as_view()),  # ✅ added
+
+    path('api/languages/', views.ProgrammingLanguageAPIView.as_view()),
+    path('api/languages/<int:pk>/', views.ProgrammingLanguageAPIView.as_view()),
+
+    path('api/frameworks/', views.FrameworkAPIView.as_view()),
+    path('api/frameworks/<int:pk>/', views.FrameworkAPIView.as_view()),
+
+    path('api/databases/', views.DatabaseAPIView.as_view()),
+    path('api/databases/<int:pk>/', views.DatabaseAPIView.as_view()),
+
+    path('api/toolsplatforms/', views.ToolsPlatformsAPIView.as_view()),
+    path('api/toolsplatforms/<int:pk>/', views.ToolsPlatformsAPIView.as_view()),
+
+    path('api/webtechnologies/', views.WebTechnologiesAPIView.as_view()),
+    path('api/webtechnologies/<int:pk>/', views.WebTechnologiesAPIView.as_view()),
+
+    path('api/coreconcepts/', views.CoreConceptsAPIView.as_view()),
+    path('api/coreconcepts/<int:pk>/', views.CoreConceptsAPIView.as_view()),
+
+    path('api/otherskills/', views.OtherSkillsAPIView.as_view()),
+    path('api/otherskills/<int:pk>/', views.OtherSkillsAPIView.as_view()),
+
+    path('api/socialmedia/', views.SocialMediaAPIView.as_view()),
+    path('api/socialmedia/<int:pk>/', views.SocialMediaAPIView.as_view()),
+    ############ api endpoints end ##############
+
     path('', views.index, name='index'),
     path('adminlogin/', views.adminlogin, name='adminlogin'),
     path('adminlogout/', views.adminlogout, name='adminlogout'),
